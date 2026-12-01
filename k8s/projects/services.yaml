@@ -59,6 +59,8 @@ spec:
                   targetRevision: main
                 - repoURL: https://github.com/Fomiller/fantasy-rpg.git
                   targetRevision: main
+                - repoURL: https://github.com/Fomiller/knowwhentoholdem.git
+                  targetRevision: main
           - git:
               repoURL: '{{ .repoURL }}'
               revision: '{{ .targetRevision }}'

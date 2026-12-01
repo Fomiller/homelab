@@ -55,11 +55,14 @@ locals {
   #   accounts yet, so anyone can join a cave. It holds nothing between runs,
   #   and it only accepts game messages, so the worst case is a stranger
   #   playing. Put it behind real auth once the game has accounts.
+  # - knowwhentoholdem is a public poker trainer. It has no admin surface and
+  #   does its own Google login, never Authentik.
   public_hostnames = [
     "authentik.fomiller.com",
     "attic.fomiller.com",
     "blog.fomiller.com",
     "fantasy-rpg.fomiller.com",
+    "knowwhentoholdem.fomiller.com",
     "trek.fomiller.com",
   ]
 
