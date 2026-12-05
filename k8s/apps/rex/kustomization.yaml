@@ -9,6 +9,7 @@ resources:
 - rbac.yaml
 - deployment.yaml
 - external-secrets.yaml
+- nix-builder.yaml
 
 configMapGenerator:
 - name: rex-users
@@ -18,3 +19,6 @@ configMapGenerator:
 - name: rex-kubeconfig
   files:
   - kubeconfig.yaml
+- name: nix-builder-machines
+  files:
+  - machines=nix-machines

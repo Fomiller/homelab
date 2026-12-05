@@ -146,6 +146,8 @@ spec:
                 extra-substituters = https://cache.flox.dev http://attic.attic.svc:8080/main
                 extra-trusted-public-keys = flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs= main:/1qPNVCZKSyH9Cxx9OYCX7mdwEUaZnB7vlKC8ZoqLP4=
                 netrc-file = /etc/rex-attic/netrc
+                builders = @/etc/nix-builder/machines
+                builders-use-substitutes = true
             - name: TERM
               value: xterm-256color
             # ~/.kube/config comes first so kubectx and friends write there; the
@@ -203,6 +205,9 @@ spec:
               readOnly: true
             - name: attic
               mountPath: /etc/rex-attic
+              readOnly: true
+            - name: nix-builder
+              mountPath: /etc/nix-builder
               readOnly: true
         # Applies the rex home-manager config from the .nix repo's main branch
         # beside Rex, so a restart doesn't wait on the build. New shells pick
@@ -315,6 +320,15 @@ spec:
             items:
               - key: netrc
                 path: netrc
+        - name: nix-builder
+          projected:
+            defaultMode: 0440
+            sources:
+              - configMap:
+                  name: nix-builder-machines
+              - secret:
+                  name: nix-builder-client
+                  optional: true
         - name: rex-bin
           emptyDir: {}
         - name: tmp
