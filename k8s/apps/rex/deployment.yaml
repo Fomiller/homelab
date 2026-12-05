@@ -48,9 +48,9 @@ spec:
               EOF
               chmod 755 /opt/rex/bin/rex-shell
               cp /etc/ssl/certs/ca-certificates.crt /opt/ca-certs/
-              # fsGroup leaves the volume group-writable, and Rex refuses to save
-              # sessions into a state directory another user could change.
-              if [ -d /home/rex/.local/state/rex ]; then chmod -R g-w,o-rwx /home/rex/.local/state/rex; fi
+              # fsGroup opens the volume to the group, and Rex refuses to save
+              # sessions unless its state is private to the owner.
+              if [ -d /home/rex/.local/state/rex ]; then chmod -R go-rwx /home/rex/.local/state/rex; fi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
