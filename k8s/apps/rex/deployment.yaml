@@ -21,6 +21,7 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       initContainers:
@@ -39,6 +40,9 @@ spec:
               echo "$REX_SHA256  /tmp/rex.tgz" | sha256sum -c -
               tar -xzf /tmp/rex.tgz -C /opt/rex/bin rex
               cp /etc/ssl/certs/ca-certificates.crt /opt/ca-certs/
+              # fsGroup leaves the volume group-writable, and Rex refuses to save
+              # sessions into a state directory another user could change.
+              if [ -d /home/rex/.local/state/rex ]; then chmod -R g-w,o-rwx /home/rex/.local/state/rex; fi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -51,6 +55,8 @@ spec:
               mountPath: /tmp
             - name: ca-certs
               mountPath: /opt/ca-certs
+            - name: home
+              mountPath: /home/rex
       containers:
         - name: rex
           image: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
