@@ -12,3 +12,4 @@ variable "iam_role_name_directus" { type = string }
 variable "s3_bucket_name_directus_uploads" { type = string }
 variable "iam_role_name_rex" { type = string }
 variable "s3_bucket_name_claude_memory" { type = string }
+variable "s3_bucket_name_sccache" { type = string }

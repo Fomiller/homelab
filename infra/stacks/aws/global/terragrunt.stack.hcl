@@ -88,6 +88,7 @@ unit "iam_policies" {
         s3_bucket_name_cnpg_backups = "fomiller-MOCK-homelab-cnpg-backups"
         s3_bucket_name_directus_uploads = "fomiller-MOCK-homelab-directus-uploads"
         s3_bucket_name_claude_memory    = "fomiller-MOCK-homelab-claude-memory"
+        s3_bucket_name_sccache          = "fomiller-MOCK-homelab-sccache"
       }
     }
     inputs = {
@@ -105,6 +106,7 @@ unit "iam_policies" {
       s3_bucket_name_directus_uploads = dependency.s3.outputs.s3_bucket_name_directus_uploads
       iam_role_name_rex              = dependency.roles.outputs.iam_role_name_rex
       s3_bucket_name_claude_memory   = dependency.s3.outputs.s3_bucket_name_claude_memory
+      s3_bucket_name_sccache         = dependency.s3.outputs.s3_bucket_name_sccache
     }
   }
 }

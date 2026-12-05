@@ -33,3 +33,7 @@ output "s3_bucket_name_directus_uploads" {
 output "s3_bucket_name_claude_memory" {
   value = aws_s3_bucket.claude_memory.id
 }
+
+output "s3_bucket_name_sccache" {
+  value = aws_s3_bucket.sccache.id
+}
