@@ -145,6 +145,12 @@ spec:
                   name: rex-secrets
                   key: GH_TOKEN
                   optional: true
+            - name: DOPPLER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: rex-secrets
+                  key: DOPPLER_TOKEN
+                  optional: true
           resources:
             requests:
               cpu: 250m
