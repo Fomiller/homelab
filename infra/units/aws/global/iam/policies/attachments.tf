@@ -27,3 +27,8 @@ resource "aws_iam_role_policy_attachment" "rex_claude_memory_attachment" {
   policy_arn = aws_iam_policy.rex_claude_memory_s3.arn
   role       = var.iam_role_name_rex
 }
+
+resource "aws_iam_role_policy_attachment" "rex_sccache_attachment" {
+  policy_arn = aws_iam_policy.rex_sccache_s3.arn
+  role       = var.iam_role_name_rex
+}
