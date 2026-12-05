@@ -11,11 +11,10 @@ listen = "[::]:8080"
 # Enforced by the restrict_host middleware. Anything with a different Host
 # header is rejected before it reaches a route — including kubelet probes,
 # which is why deployment.yaml sets an explicit Host header on them.
-allowed-hosts = ["attic.fomiller.com"]
+allowed-hosts = ["attic.fomiller.com", "attic.attic.svc:8080"]
 
-# Handed to clients in cache-config responses, so it has to be the URL they can
-# actually reach. The trailing slash is required.
-api-endpoint = "https://attic.fomiller.com/"
+# api-endpoint stays unset: atticd then derives it per request, so the rex pod
+# uploads through the Service and skips Cloudflare's 100 MB body limit.
 
 # Uploading a NAR requires actually holding it, not just knowing its hash.
 # Without this, anyone with push access to any cache could claim a

@@ -271,6 +271,14 @@ footer on the error body.
 
 These four rebuild locally on the second Mac. Everything else substitutes.
 
+The Rex pod doesn't hit this. It runs in the cluster and talks to the
+`attic` Service at `http://attic.attic.svc:8080`, so its uploads never pass
+through Cloudflare. That works because `api-endpoint` is unset: atticd builds
+the upload endpoint from each request's Host and `X-Forwarded-Proto`, so Rex
+gets the Service URL and the Macs still get `https://attic.fomiller.com/`.
+Traefik trusts cloudflared's forwarded headers, which is what keeps the Macs on
+https.
+
 Where this bites harder is a large package falling out of the upstream cache
 and having to be built locally — the exact case the cache is most useful for.
 You'll see a 413 in the watch-store log. Options at that point, roughly in
@@ -278,8 +286,8 @@ order of effort:
 
 - `cloudflared access tcp` forwarder on each Mac, with an Access service-token
   policy. Removes the cap and takes the endpoint off the public internet.
-- Push over the tailnet from nimbus only, with `api-endpoint` unset so Attic
-  derives it from the Host header.
+- Push over the tailnet from nimbus only. `api-endpoint` is already unset, so
+  Attic derives the upload endpoint from the Host header.
 - Split-horizon DNS to the Traefik LoadBalancer plus a cert-manager cert.
 
 ## Backups
@@ -414,7 +422,7 @@ dedup ratio degrades until the cache turns over. Don't, unless you mean it.
 ## Troubleshooting
 
 **`Bad Host` from atticd.** `allowed-hosts` in `server.toml` only permits
-`attic.fomiller.com`. Anything reaching the pod with a different Host header is
+`attic.fomiller.com` and `attic.attic.svc:8080`. Anything reaching the pod with a different Host header is
 rejected before routing — which is why the kubelet probes set an explicit Host
 header.
 

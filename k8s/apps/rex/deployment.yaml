@@ -129,7 +129,7 @@ spec:
                 experimental-features = nix-command flakes
                 sandbox = false
                 build-users-group =
-                extra-substituters = https://cache.flox.dev https://attic.fomiller.com/main
+                extra-substituters = https://cache.flox.dev http://attic.attic.svc:8080/main
                 extra-trusted-public-keys = flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs= main:/1qPNVCZKSyH9Cxx9OYCX7mdwEUaZnB7vlKC8ZoqLP4=
                 netrc-file = /etc/rex-attic/netrc
             - name: TERM
@@ -206,7 +206,7 @@ spec:
                 echo "home-manager build failed"
               fi
               kargo login http://kargo-api.kargo.svc --kubeconfig || echo "kargo login failed"
-              attic login fomiller https://attic.fomiller.com "${ATTIC_TOKEN:-}" || echo "attic login failed"
+              attic login fomiller http://attic.attic.svc:8080 "${ATTIC_TOKEN:-}" || echo "attic login failed"
               # watch-store only sees paths created after it starts, so push
               # what the build above produced first.
               if [ -n "$out" ]; then
@@ -242,7 +242,7 @@ spec:
                 experimental-features = nix-command flakes
                 sandbox = false
                 build-users-group =
-                extra-substituters = https://cache.flox.dev https://attic.fomiller.com/main
+                extra-substituters = https://cache.flox.dev http://attic.attic.svc:8080/main
                 extra-trusted-public-keys = flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs= main:/1qPNVCZKSyH9Cxx9OYCX7mdwEUaZnB7vlKC8ZoqLP4=
                 netrc-file = /etc/rex-attic/netrc
           resources:

@@ -52,7 +52,7 @@ spec:
                 secretKeyRef:
                   name: attic-secrets
                   key: ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64
-          # allowed-hosts rejects anything that isn't attic.fomiller.com, and
+          # allowed-hosts rejects any Host not listed in server.toml, and
           # kubelet sends the pod IP as Host by default, so probes have to
           # spoof it.
           readinessProbe:
