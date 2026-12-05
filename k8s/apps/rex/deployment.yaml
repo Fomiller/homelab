@@ -47,6 +47,13 @@ spec:
               exec /bin/bash -l "$@"
               EOF
               chmod 755 /opt/rex/bin/rex-shell
+              # argocd only takes --kube-context as a flag, not from ARGOCD_OPTS.
+              mkdir -p /opt/rex/bin/wrap
+              cat > /opt/rex/bin/wrap/argocd <<'EOF'
+              #!/bin/sh
+              exec "$HOME/.nix-profile/bin/argocd" --core --kube-context argocd@homelab "$@"
+              EOF
+              chmod 755 /opt/rex/bin/wrap/argocd
               cp /etc/ssl/certs/ca-certificates.crt /opt/ca-certs/
               # fsGroup opens the volume to the group, and Rex refuses to save
               # sessions unless its state is private to the owner.
@@ -112,7 +119,7 @@ spec:
             - name: USER
               value: rex
             - name: PATH
-              value: /home/rex/.nix-profile/bin:/home/rex/.local/state/nix/profile/bin:/home/rex/.local/bin:/nix/var/nix/profiles/default/bin:/opt/rex/bin:/usr/local/bin:/usr/bin:/bin
+              value: /opt/rex/bin/wrap:/home/rex/.nix-profile/bin:/home/rex/.local/state/nix/profile/bin:/home/rex/.local/bin:/nix/var/nix/profiles/default/bin:/opt/rex/bin:/usr/local/bin:/usr/bin:/bin
             - name: NIX_SSL_CERT_FILE
               value: /etc/ssl/certs/ca-certificates.crt
             # Single-user Nix as a non-root user in an unprivileged container:
@@ -179,16 +186,19 @@ spec:
               else
                 echo "home-manager build failed"
               fi
+              kargo login http://kargo-api.kargo.svc --kubeconfig || echo "kargo login failed"
               exec sleep infinity
           env:
             - name: HM_FLAKE
               value: github:Fomiller/.nix#homeConfigurations.rex.activationPackage
+            - name: KUBECONFIG
+              value: /home/rex/.kube/config:/etc/rex/kubeconfig.yaml
             - name: HOME
               value: /home/rex
             - name: USER
               value: rex
             - name: PATH
-              value: /home/rex/.nix-profile/bin:/home/rex/.local/state/nix/profile/bin:/home/rex/.local/bin:/nix/var/nix/profiles/default/bin:/opt/rex/bin:/usr/local/bin:/usr/bin:/bin
+              value: /opt/rex/bin/wrap:/home/rex/.nix-profile/bin:/home/rex/.local/state/nix/profile/bin:/home/rex/.local/bin:/nix/var/nix/profiles/default/bin:/opt/rex/bin:/usr/local/bin:/usr/bin:/bin
             - name: NIX_SSL_CERT_FILE
               value: /etc/ssl/certs/ca-certificates.crt
             # Single-user Nix as a non-root user in an unprivileged container:
