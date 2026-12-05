@@ -8,6 +8,7 @@ resources:
 - pvc.yaml
 - rbac.yaml
 - deployment.yaml
+- external-secrets.yaml
 
 configMapGenerator:
 - name: rex-users

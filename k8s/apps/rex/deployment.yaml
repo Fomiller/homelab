@@ -137,6 +137,14 @@ spec:
             # mounted file supplies the in-cluster admin@homelab context.
             - name: KUBECONFIG
               value: /home/rex/.kube/config:/etc/rex/kubeconfig.yaml
+            # Optional so Rex still starts if the Doppler sync hasn't produced
+            # the Secret yet; a later restart picks the token up.
+            - name: GH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: rex-secrets
+                  key: GH_TOKEN
+                  optional: true
           resources:
             requests:
               cpu: 250m
