@@ -57,35 +57,70 @@ spec:
               mountPath: /opt/ca-certs
             - name: home
               mountPath: /home/rex
-      containers:
-        - name: rex
-          image: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
-          # The first start logs a Tailscale login URL. Open it once to add the
-          # node to the tailnet under your own user, which is who Rex lets in.
+        - name: nix-bootstrap
+          image: nixos/nix:2.36.0@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470
           command:
-            - /opt/rex/bin/rex
-            - server
-            - run
-            - --tailscale
-            - --tailscale-hostname
-            - rex
+            - sh
+            - -euc
+            - |
+              if [ ! -e /mnt/nix/var/nix/profiles/default ]; then
+                cp -a /nix/store /mnt/nix/
+                mkdir -p /mnt/nix/var/nix/db
+                cp -a /nix/var/nix/profiles /nix/var/nix/gcroots /mnt/nix/var/nix/
+                cp /nix/var/nix/db/db.sqlite /nix/var/nix/db/schema /mnt/nix/var/nix/db/
+              fi
+              # fsGroup marks new directories setgid, and Nix's builder blocks any
+              # chmod that keeps that bit, so builds fail in them. The volume root
+              # keeps it, or OnRootMismatch would re-walk all of /nix on every start.
+              find /mnt/nix -xdev -mindepth 1 -path /mnt/nix/store -prune -o -type d -perm -2000 -exec chmod g-s {} +
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: nix
+              mountPath: /mnt/nix
+        # Applies the rex home-manager config from the .nix repo's main branch.
+        # A failed build is logged and Rex starts anyway, so a broken commit
+        # can still be fixed from a Rex shell.
+        - name: home-manager
+          image: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+          command:
+            - bash
+            - -uc
+            - |
+              if out=$(timeout 2700 nix build --refresh --no-link --print-out-paths "$HM_FLAKE"); then
+                "$out/activate" || echo "home-manager activation failed; starting Rex anyway"
+              else
+                echo "home-manager build failed; starting Rex anyway"
+              fi
           env:
+            - name: HM_FLAKE
+              value: github:Fomiller/.nix#homeConfigurations.rex.activationPackage
             - name: HOME
               value: /home/rex
             - name: USER
               value: rex
-            - name: SHELL
-              value: /bin/bash
             - name: PATH
-              value: /home/rex/.local/bin:/opt/rex/bin:/usr/local/bin:/usr/bin:/bin
-            - name: TERM
-              value: xterm-256color
+              value: /home/rex/.nix-profile/bin:/home/rex/.local/state/nix/profile/bin:/home/rex/.local/bin:/nix/var/nix/profiles/default/bin:/opt/rex/bin:/usr/local/bin:/usr/bin:/bin
+            - name: NIX_SSL_CERT_FILE
+              value: /etc/ssl/certs/ca-certificates.crt
+            # Single-user Nix as a non-root user in an unprivileged container:
+            # no build users, and no build sandbox (it needs namespaces we don't have).
+            - name: NIX_CONFIG
+              value: |
+                experimental-features = nix-command flakes
+                sandbox = false
+                build-users-group =
+                extra-substituters = https://cache.flox.dev
+                extra-trusted-public-keys = flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs=
           resources:
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: 500m
+              memory: 512Mi
             limits:
-              memory: 4Gi
+              memory: 8Gi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -94,18 +129,96 @@ spec:
           volumeMounts:
             - name: home
               mountPath: /home/rex
+            - name: nix
+              mountPath: /nix
+            - name: ca-certs
+              mountPath: /etc/ssl/certs
+              readOnly: true
+            - name: users
+              mountPath: /etc/passwd
+              subPath: passwd
+              readOnly: true
+            - name: users
+              mountPath: /etc/group
+              subPath: group
+              readOnly: true
+      containers:
+        - name: rex
+          image: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+          # The first start logs a Tailscale login URL. Open it once to add the
+          # node to the tailnet under your own user, which is who Rex lets in.
+          command:
+            - bash
+            - -c
+            - |
+              SHELL=/bin/bash
+              for zsh in "$HOME/.nix-profile/bin/zsh" "$HOME/.local/state/nix/profile/bin/zsh"; do
+                if [ -x "$zsh" ]; then SHELL=$zsh; break; fi
+              done
+              export SHELL
+              exec rex server run --tailscale --tailscale-hostname rex
+          env:
+            - name: HOME
+              value: /home/rex
+            - name: USER
+              value: rex
+            - name: PATH
+              value: /home/rex/.nix-profile/bin:/home/rex/.local/state/nix/profile/bin:/home/rex/.local/bin:/nix/var/nix/profiles/default/bin:/opt/rex/bin:/usr/local/bin:/usr/bin:/bin
+            - name: NIX_SSL_CERT_FILE
+              value: /etc/ssl/certs/ca-certificates.crt
+            # Single-user Nix as a non-root user in an unprivileged container:
+            # no build users, and no build sandbox (it needs namespaces we don't have).
+            - name: NIX_CONFIG
+              value: |
+                experimental-features = nix-command flakes
+                sandbox = false
+                build-users-group =
+                extra-substituters = https://cache.flox.dev
+                extra-trusted-public-keys = flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs=
+            - name: TERM
+              value: xterm-256color
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 8Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
             - name: rex-bin
               mountPath: /opt/rex/bin
               readOnly: true
-            # debian:trixie ships without ca-certificates, and Rex needs them to
-            # get its tailnet HTTPS certificate from Let's Encrypt.
+            - name: home
+              mountPath: /home/rex
+            - name: nix
+              mountPath: /nix
+            # debian:trixie ships without ca-certificates, and Rex and Nix need
+            # them for HTTPS.
             - name: ca-certs
               mountPath: /etc/ssl/certs
+              readOnly: true
+            - name: users
+              mountPath: /etc/passwd
+              subPath: passwd
+              readOnly: true
+            - name: users
+              mountPath: /etc/group
+              subPath: group
               readOnly: true
       volumes:
         - name: home
           persistentVolumeClaim:
             claimName: rex-home
+        - name: nix
+          persistentVolumeClaim:
+            claimName: rex-nix
+        - name: users
+          configMap:
+            name: rex-users
         - name: rex-bin
           emptyDir: {}
         - name: tmp

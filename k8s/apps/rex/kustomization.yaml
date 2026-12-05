@@ -7,3 +7,9 @@ resources:
 - namespace.yaml
 - pvc.yaml
 - deployment.yaml
+
+configMapGenerator:
+- name: rex-users
+  files:
+  - passwd
+  - group
