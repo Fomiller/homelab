@@ -6,6 +6,7 @@ namespace: rex
 resources:
 - namespace.yaml
 - pvc.yaml
+- rbac.yaml
 - deployment.yaml
 
 configMapGenerator:
@@ -13,3 +14,6 @@ configMapGenerator:
   files:
   - passwd
   - group
+- name: rex-kubeconfig
+  files:
+  - kubeconfig.yaml

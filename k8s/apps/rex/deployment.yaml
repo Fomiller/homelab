@@ -15,7 +15,7 @@ spec:
       labels:
         app.kubernetes.io/name: rex
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: rex
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -126,6 +126,10 @@ spec:
                 extra-trusted-public-keys = flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs=
             - name: TERM
               value: xterm-256color
+            # ~/.kube/config comes first so kubectx and friends write there; the
+            # mounted file supplies the in-cluster admin@homelab context.
+            - name: KUBECONFIG
+              value: /home/rex/.kube/config:/etc/rex/kubeconfig.yaml
           resources:
             requests:
               cpu: 250m
@@ -157,6 +161,9 @@ spec:
             - name: users
               mountPath: /etc/group
               subPath: group
+              readOnly: true
+            - name: kubeconfig
+              mountPath: /etc/rex
               readOnly: true
         # Applies the rex home-manager config from the .nix repo's main branch
         # beside Rex, so a restart doesn't wait on the build. New shells pick
@@ -220,6 +227,9 @@ spec:
               mountPath: /etc/group
               subPath: group
               readOnly: true
+            - name: kubeconfig
+              mountPath: /etc/rex
+              readOnly: true
       volumes:
         - name: home
           persistentVolumeClaim:
@@ -230,6 +240,9 @@ spec:
         - name: users
           configMap:
             name: rex-users
+        - name: kubeconfig
+          configMap:
+            name: rex-kubeconfig
         - name: rex-bin
           emptyDir: {}
         - name: tmp
