@@ -139,3 +139,26 @@ resource "aws_iam_role" "cnpg_backup_irsa" {
     ]
   })
 }
+
+resource "aws_iam_role" "rex_irsa" {
+  name               = "${title(var.namespace)}RexS3Access"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRoleWithWebIdentity"
+        Effect = "Allow"
+        Sid    = ""
+        Principal = {
+          Federated = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/${var.s3_bucket_name_homelab_oidc}.s3.${data.aws_region.current.region}.amazonaws.com"
+        }
+        Condition = {
+          StringEquals = {
+            "${var.s3_bucket_name_homelab_oidc}.s3.${data.aws_region.current.region}.amazonaws.com:aud": "sts.amazonaws.com",
+            "${var.s3_bucket_name_homelab_oidc}.s3.${data.aws_region.current.region}.amazonaws.com:sub": "system:serviceaccount:rex:rex"
+          }
+        }
+      }
+    ]
+  })
+}

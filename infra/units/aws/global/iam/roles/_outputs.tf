@@ -21,3 +21,7 @@ output "iam_role_name_cnpg_backup" {
 output "iam_role_name_directus" {
   value = aws_iam_role.directus_irsa.name
 }
+
+output "iam_role_name_rex" {
+  value = aws_iam_role.rex_irsa.name
+}

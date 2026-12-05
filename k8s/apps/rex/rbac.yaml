@@ -3,6 +3,8 @@ kind: ServiceAccount
 metadata:
   name: rex
   namespace: rex
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::695434033664:role/FomillerRexS3Access
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
