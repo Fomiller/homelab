@@ -39,6 +39,14 @@ spec:
               curl -fsSL -o /tmp/rex.tgz "$REX_URL"
               echo "$REX_SHA256  /tmp/rex.tgz" | sha256sum -c -
               tar -xzf /tmp/rex.tgz -C /opt/rex/bin rex
+              cat > /opt/rex/bin/rex-shell <<'EOF'
+              #!/bin/sh
+              for zsh in "$HOME/.nix-profile/bin/zsh" "$HOME/.local/state/nix/profile/bin/zsh"; do
+                if [ -x "$zsh" ]; then exec "$zsh" "$@"; fi
+              done
+              exec /bin/bash "$@"
+              EOF
+              chmod 755 /opt/rex/bin/rex-shell
               cp /etc/ssl/certs/ca-certificates.crt /opt/ca-certs/
               # fsGroup leaves the volume group-writable, and Rex refuses to save
               # sessions into a state directory another user could change.
@@ -87,16 +95,17 @@ spec:
           # The first start logs a Tailscale login URL. Open it once to add the
           # node to the tailnet under your own user, which is who Rex lets in.
           command:
-            - bash
-            - -c
-            - |
-              SHELL=/bin/bash
-              for zsh in "$HOME/.nix-profile/bin/zsh" "$HOME/.local/state/nix/profile/bin/zsh"; do
-                if [ -x "$zsh" ]; then SHELL=$zsh; break; fi
-              done
-              export SHELL
-              exec rex server run --tailscale --tailscale-hostname rex
+            - rex
+            - server
+            - run
+            - --tailscale
+            - --tailscale-hostname
+            - rex
           env:
+            # Rex reads SHELL once at startup, which can be before home-manager
+            # has installed zsh, so the choice is made per session instead.
+            - name: SHELL
+              value: /opt/rex/bin/rex-shell
             - name: HOME
               value: /home/rex
             - name: USER
