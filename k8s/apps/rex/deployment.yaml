@@ -81,67 +81,6 @@ spec:
           volumeMounts:
             - name: nix
               mountPath: /mnt/nix
-        # Applies the rex home-manager config from the .nix repo's main branch.
-        # A failed build is logged and Rex starts anyway, so a broken commit
-        # can still be fixed from a Rex shell.
-        - name: home-manager
-          image: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
-          command:
-            - bash
-            - -uc
-            - |
-              if out=$(timeout 2700 nix build --refresh --no-link --print-out-paths "$HM_FLAKE"); then
-                "$out/activate" || echo "home-manager activation failed; starting Rex anyway"
-              else
-                echo "home-manager build failed; starting Rex anyway"
-              fi
-          env:
-            - name: HM_FLAKE
-              value: github:Fomiller/.nix#homeConfigurations.rex.activationPackage
-            - name: HOME
-              value: /home/rex
-            - name: USER
-              value: rex
-            - name: PATH
-              value: /home/rex/.nix-profile/bin:/home/rex/.local/state/nix/profile/bin:/home/rex/.local/bin:/nix/var/nix/profiles/default/bin:/opt/rex/bin:/usr/local/bin:/usr/bin:/bin
-            - name: NIX_SSL_CERT_FILE
-              value: /etc/ssl/certs/ca-certificates.crt
-            # Single-user Nix as a non-root user in an unprivileged container:
-            # no build users, and no build sandbox (it needs namespaces we don't have).
-            - name: NIX_CONFIG
-              value: |
-                experimental-features = nix-command flakes
-                sandbox = false
-                build-users-group =
-                extra-substituters = https://cache.flox.dev
-                extra-trusted-public-keys = flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs=
-          resources:
-            requests:
-              cpu: 500m
-              memory: 512Mi
-            limits:
-              memory: 8Gi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-          volumeMounts:
-            - name: home
-              mountPath: /home/rex
-            - name: nix
-              mountPath: /nix
-            - name: ca-certs
-              mountPath: /etc/ssl/certs
-              readOnly: true
-            - name: users
-              mountPath: /etc/passwd
-              subPath: passwd
-              readOnly: true
-            - name: users
-              mountPath: /etc/group
-              subPath: group
-              readOnly: true
       containers:
         - name: rex
           image: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
@@ -198,6 +137,68 @@ spec:
               mountPath: /nix
             # debian:trixie ships without ca-certificates, and Rex and Nix need
             # them for HTTPS.
+            - name: ca-certs
+              mountPath: /etc/ssl/certs
+              readOnly: true
+            - name: users
+              mountPath: /etc/passwd
+              subPath: passwd
+              readOnly: true
+            - name: users
+              mountPath: /etc/group
+              subPath: group
+              readOnly: true
+        # Applies the rex home-manager config from the .nix repo's main branch
+        # beside Rex, so a restart doesn't wait on the build. New shells pick
+        # up the new tools once it finishes.
+        - name: home-manager
+          image: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+          command:
+            - bash
+            - -uc
+            - |
+              if out=$(nix build --refresh --no-link --print-out-paths "$HM_FLAKE"); then
+                "$out/activate" || echo "home-manager activation failed"
+              else
+                echo "home-manager build failed"
+              fi
+              exec sleep infinity
+          env:
+            - name: HM_FLAKE
+              value: github:Fomiller/.nix#homeConfigurations.rex.activationPackage
+            - name: HOME
+              value: /home/rex
+            - name: USER
+              value: rex
+            - name: PATH
+              value: /home/rex/.nix-profile/bin:/home/rex/.local/state/nix/profile/bin:/home/rex/.local/bin:/nix/var/nix/profiles/default/bin:/opt/rex/bin:/usr/local/bin:/usr/bin:/bin
+            - name: NIX_SSL_CERT_FILE
+              value: /etc/ssl/certs/ca-certificates.crt
+            # Single-user Nix as a non-root user in an unprivileged container:
+            # no build users, and no build sandbox (it needs namespaces we don't have).
+            - name: NIX_CONFIG
+              value: |
+                experimental-features = nix-command flakes
+                sandbox = false
+                build-users-group =
+                extra-substituters = https://cache.flox.dev
+                extra-trusted-public-keys = flox-cache-public-1:7F4OyH7ZCnFhcze3fJdfyXYLQw/aV7GEed86nQ7IsOs=
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 8Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: home
+              mountPath: /home/rex
+            - name: nix
+              mountPath: /nix
             - name: ca-certs
               mountPath: /etc/ssl/certs
               readOnly: true
