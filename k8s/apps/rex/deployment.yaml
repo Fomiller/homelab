@@ -42,9 +42,9 @@ spec:
               cat > /opt/rex/bin/rex-shell <<'EOF'
               #!/bin/sh
               for zsh in "$HOME/.nix-profile/bin/zsh" "$HOME/.local/state/nix/profile/bin/zsh"; do
-                if [ -x "$zsh" ]; then exec "$zsh" "$@"; fi
+                if [ -x "$zsh" ]; then exec "$zsh" -l "$@"; fi
               done
-              exec /bin/bash "$@"
+              exec /bin/bash -l "$@"
               EOF
               chmod 755 /opt/rex/bin/rex-shell
               cp /etc/ssl/certs/ca-certificates.crt /opt/ca-certs/
@@ -102,8 +102,9 @@ spec:
             - --tailscale-hostname
             - rex
           env:
-            # Rex reads SHELL once at startup, which can be before home-manager
-            # has installed zsh, so the choice is made per session instead.
+            # Rex starts the passwd login shell (rex-shell too) and reads SHELL
+            # once at startup, which can be before home-manager has installed
+            # zsh, so the choice is made per session instead.
             - name: SHELL
               value: /opt/rex/bin/rex-shell
             - name: HOME
