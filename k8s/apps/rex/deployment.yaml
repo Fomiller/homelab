@@ -38,6 +38,7 @@ spec:
               curl -fsSL -o /tmp/rex.tgz "$REX_URL"
               echo "$REX_SHA256  /tmp/rex.tgz" | sha256sum -c -
               tar -xzf /tmp/rex.tgz -C /opt/rex/bin rex
+              cp /etc/ssl/certs/ca-certificates.crt /opt/ca-certs/
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -48,6 +49,8 @@ spec:
               mountPath: /opt/rex/bin
             - name: tmp
               mountPath: /tmp
+            - name: ca-certs
+              mountPath: /opt/ca-certs
       containers:
         - name: rex
           image: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
@@ -88,6 +91,11 @@ spec:
             - name: rex-bin
               mountPath: /opt/rex/bin
               readOnly: true
+            # debian:trixie ships without ca-certificates, and Rex needs them to
+            # get its tailnet HTTPS certificate from Let's Encrypt.
+            - name: ca-certs
+              mountPath: /etc/ssl/certs
+              readOnly: true
       volumes:
         - name: home
           persistentVolumeClaim:
@@ -95,4 +103,6 @@ spec:
         - name: rex-bin
           emptyDir: {}
         - name: tmp
+          emptyDir: {}
+        - name: ca-certs
           emptyDir: {}
