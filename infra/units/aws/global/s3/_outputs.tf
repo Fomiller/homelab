@@ -29,3 +29,7 @@ output "s3_bucket_name_cnpg_backups" {
 output "s3_bucket_name_directus_uploads" {
   value = aws_s3_bucket.directus_uploads.id
 }
+
+output "s3_bucket_name_claude_memory" {
+  value = aws_s3_bucket.claude_memory.id
+}
