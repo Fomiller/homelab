@@ -72,7 +72,7 @@ spec:
               # fsGroup marks new directories setgid, and Nix's builder blocks any
               # chmod that keeps that bit, so builds fail in them. The volume root
               # keeps it, or OnRootMismatch would re-walk all of /nix on every start.
-              find /mnt/nix -xdev -mindepth 1 -path /mnt/nix/store -prune -o -type d -perm -2000 -exec chmod g-s {} +
+              find /mnt/nix -xdev -mindepth 1 -path /mnt/nix/store -prune -o -type d -user "$(id -u)" -perm -2000 -exec chmod g-s {} +
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
