@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rex
+  namespace: rex
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rex
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rex
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: fetch-rex
+          image: curlimages/curl:8.17.0
+          env:
+            - name: REX_URL
+              value: https://dl.superlogical.com/releases/rex/stable/fd6318a2a8b1aeb29f554dc25d55aaaa8febbdb0/rex-linux-amd64.tar.gz
+            - name: REX_SHA256
+              value: 5edbd023e837b88cc376b547ac0c8408091930ba61cb941e5b429da1e22a19ac
+          command:
+            - sh
+            - -euc
+            - |
+              curl -fsSL -o /tmp/rex.tgz "$REX_URL"
+              echo "$REX_SHA256  /tmp/rex.tgz" | sha256sum -c -
+              tar -xzf /tmp/rex.tgz -C /opt/rex/bin rex
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: rex-bin
+              mountPath: /opt/rex/bin
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: rex
+          image: debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+          # The first start logs a Tailscale login URL. Open it once to add the
+          # node to the tailnet under your own user, which is who Rex lets in.
+          command:
+            - /opt/rex/bin/rex
+            - server
+            - run
+            - --tailscale
+            - --tailscale-hostname
+            - rex
+          env:
+            - name: HOME
+              value: /home/rex
+            - name: USER
+              value: rex
+            - name: SHELL
+              value: /bin/bash
+            - name: PATH
+              value: /home/rex/.local/bin:/opt/rex/bin:/usr/local/bin:/usr/bin:/bin
+            - name: TERM
+              value: xterm-256color
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 4Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: home
+              mountPath: /home/rex
+            - name: rex-bin
+              mountPath: /opt/rex/bin
+              readOnly: true
+      volumes:
+        - name: home
+          persistentVolumeClaim:
+            claimName: rex-home
+        - name: rex-bin
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
