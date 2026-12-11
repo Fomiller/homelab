@@ -93,7 +93,7 @@ spec:
               cat > /etc/nix/nix.conf <<'EOF'
               experimental-features = nix-command flakes
               sandbox = false
-              build-users-group =
+              build-users-group = nixbld
               max-jobs = auto
               cores = 0
               substituters = https://cache.nixos.org http://attic.attic.svc:8080/main https://cache.flox.dev
