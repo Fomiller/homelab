@@ -1,20 +1,44 @@
 # Chart default is `kind: CronJob`, which spins up a fresh one-shot Job pod
 # every tick. Run it as a Deployment instead so it's a persistent controller
-# that reschedules itself on its own deschedulingInterval (chart default: 5m).
+# that reschedules itself on its own deschedulingInterval.
 kind: Deployment
 
-# This is the chart 0.36.0 default policy, copied so DefaultEvictor can take a
-# labelSelector. Profiles are a list, so overriding one field means restating
-# the whole profile.
+# Everything below is pinned on purpose (FOM-71): nothing here falls back to a
+# chart default, so a chart bump can't change what gets evicted or how often.
+
+# Chart default is 5m. Each cycle can evict pods, and almost everything in
+# this cluster runs a single replica, so every eviction is a short outage.
+# 10m halves that churn; imbalance on a homelab isn't urgent.
+deschedulingInterval: 10m
+
+deschedulerPolicyAPIVersion: "descheduler/v1alpha2"
 deschedulerPolicy:
+  # Caps per descheduling cycle, shared by every plugin. The chart sets none,
+  # so one cycle could drain a whole node or every pod of one app at once.
+  # Small numbers keep each cycle to a handful of restarts across 8 nodes.
+  maxNoOfPodsToEvictPerNode: 2
+  maxNoOfPodsToEvictPerNamespace: 2
+  maxNoOfPodsToEvictTotal: 5
   profiles:
     - name: default
       pluginConfig:
         - name: DefaultEvictor
           args:
+            # Only evict a pod if another ready node could take it (taints,
+            # nodeSelector, affinity, free requests). On a small cluster,
+            # evicting into Pending is worse than leaving the imbalance.
+            nodeFit: true
+            # Leave pods alone for their first 30m. Stops a pod that was just
+            # moved (or just rolled out) from being picked again next cycle.
+            minPodAge: 30m
             podProtections:
+              # Pods that only use emptyDir are fair game; their scratch data
+              # is meant to be throwaway.
               defaultDisabled:
               - "PodsWithLocalStorage"
+              # Pods with a PVC are protected: CNPG databases, Longhorn-backed
+              # apps. Moving them means a Longhorn detach/attach and, for
+              # Postgres, a failover, which is not worth it for balance.
               extraEnabled:
               - "PodsWithPVC"
             # A pod opts out by setting descheduler.fomiller.dev/evict: "false",
@@ -37,6 +61,11 @@ deschedulerPolicy:
         - name: RemovePodsViolatingNodeTaints
         - name: RemovePodsViolatingInterPodAntiAffinity
         - name: RemovePodsViolatingTopologySpreadConstraint
+        # Works off resource requests, the same numbers the scheduler uses,
+        # so evicted pods land where the scheduler would put them anyway.
+        # Percentages, so the mixed node sizes are compared fairly. A node is
+        # underused only below all three thresholds and overused above any
+        # one target.
         - name: LowNodeUtilization
           args:
             thresholds:
