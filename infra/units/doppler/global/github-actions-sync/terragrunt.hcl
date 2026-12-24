@@ -3,7 +3,7 @@ include "root" {
 }
 
 inputs = {
-  asset_name = "actions-secrets"
+  asset_name = "github-actions-sync"
 
   # Every repo whose Generate workflow calls gh-actions'
   # golden-generate.yaml, which requires RENOVATE_APP_ID and

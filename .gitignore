@@ -31,7 +31,7 @@ infra/live/*/aws/
 infra/live/*/cloudflare/
 infra/live/*/authentik/
 infra/live/*/talos/
-infra/live/*/github/
+infra/live/*/doppler/
 
 
 #env files

@@ -53,12 +53,12 @@ stack "talos" {
   }
 }
 
-# Account-wide, not per environment: GitHub Actions secrets on the
-# golden-files repos. Only dev declares it, so staging and prod never manage
-# the same secrets.
-stack "github" {
-  source                  = "${local.stacks_path}/github/global"
-  path                    = "github/global"
+# Account-wide, not per environment: Doppler syncs that push the Renovate
+# App secrets to the golden-files repos. Only dev declares it, so staging and
+# prod never manage the same syncs.
+stack "doppler" {
+  source                  = "${local.stacks_path}/doppler/global"
+  path                    = "doppler/global"
   no_dot_terragrunt_stack = true
 
   values = {
