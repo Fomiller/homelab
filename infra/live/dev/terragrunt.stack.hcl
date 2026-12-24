@@ -52,3 +52,16 @@ stack "talos" {
     environment = local.account_vars.locals.environment
   }
 }
+
+# Account-wide, not per environment: GitHub Actions secrets on the
+# golden-files repos. Only dev declares it, so staging and prod never manage
+# the same secrets.
+stack "github" {
+  source                  = "${local.stacks_path}/github/global"
+  path                    = "github/global"
+  no_dot_terragrunt_stack = true
+
+  values = {
+    environment = local.account_vars.locals.environment
+  }
+}

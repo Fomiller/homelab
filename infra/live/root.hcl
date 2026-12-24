@@ -4,7 +4,9 @@
 #
 # Every unit is single-provider after the provider-tightening pass (aws units
 # only use aws, cloudflare units only cloudflare, etc.), so which provider
-# block/required_providers entry to generate is derived from the path itself:
+# block/required_providers entry to generate is derived from the path itself.
+# The one exception is companion_providers below: github units also get
+# doppler, because they read what they write from Doppler. The path decides:
 # path_relative_to_include() is "<env>/<provider>/<scope>/<unit...>", segment
 # [1] is the provider. (Terragrunt doesn't support a child `generate` block
 # silently overriding a same-named one inherited from an include — it's a
@@ -55,7 +57,27 @@ locals {
       source  = "siderolabs/talos"
       version = ">=0.7.0"
     }
+    github = {
+      source  = "integrations/github"
+      version = "~> 6.13"
+    }
   }
+
+  # Extra required_providers entries for a unit whose path picks the key
+  # provider. github/global/actions-secrets reads the values it writes to
+  # GitHub from Doppler, so it needs both.
+  companion_providers = {
+    github = {
+      doppler = {
+        source  = "DopplerHQ/doppler"
+        version = "~> 1.25"
+      }
+    }
+  }
+  companion_required_providers = join("\n", [
+    for name, p in try(local.companion_providers[local.provider], {}) :
+    "${name} = {\n  source  = \"${p.source}\"\n  version = \"${p.version}\"\n}"
+  ])
 
   # The generated `provider` block body per provider. authentik is empty —
   # authentik/global/access configures it directly in main.tf, since its
@@ -79,6 +101,9 @@ locals {
     talos = <<-EOT
       provider "talos" {}
     EOT
+    # Empty for the same reason as authentik: github/global/actions-secrets
+    # configures github (App auth from Doppler) and doppler in its main.tf.
+    github = ""
   }
 }
 
@@ -120,6 +145,7 @@ generate "versions" {
           source  = "hashicorp/random"
           version = ">=3.6.0"
         }
+        ${local.companion_required_providers}
       }
     }
   EOF
