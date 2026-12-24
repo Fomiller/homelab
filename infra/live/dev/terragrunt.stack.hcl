@@ -52,3 +52,16 @@ stack "talos" {
     environment = local.account_vars.locals.environment
   }
 }
+
+# Account-wide, not per environment: Doppler syncs that push the Renovate
+# App secrets to the golden-files repos. Only dev declares it, so staging and
+# prod never manage the same syncs.
+stack "doppler" {
+  source                  = "${local.stacks_path}/doppler/global"
+  path                    = "doppler/global"
+  no_dot_terragrunt_stack = true
+
+  values = {
+    environment = local.account_vars.locals.environment
+  }
+}

@@ -55,6 +55,10 @@ locals {
       source  = "siderolabs/talos"
       version = ">=0.7.0"
     }
+    doppler = {
+      source  = "DopplerHQ/doppler"
+      version = "~> 1.25"
+    }
   }
 
   # The generated `provider` block body per provider. authentik is empty —
@@ -78,6 +82,11 @@ locals {
     authentik = ""
     talos = <<-EOT
       provider "talos" {}
+    EOT
+    doppler = <<-EOT
+      provider "doppler" {
+        doppler_token = var.doppler_admin_token
+      }
     EOT
   }
 }
